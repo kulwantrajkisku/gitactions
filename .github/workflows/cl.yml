@@ -1,0 +1,45 @@
+name: Maven CI (Spring Boot)
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+# Cancel previous runs of the same branch/PR if a new push happens
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'
+
+      - name: Verify (unit tests + checks)
+        run: mvn -B -ntp clean verify
+
+      - name: Package (skip tests for speed in this step)
+        run: mvn -B -ntp package -DskipTests
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: |
+            **/target/*.jar
+            !**/*-sources.jar
+            !**/*-javadoc.jar
